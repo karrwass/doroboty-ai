@@ -3,6 +3,7 @@
  * Opened from a link the recruiter forwards; the approver needs no persona or account here.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import { Link, useParams } from "react-router";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -35,6 +36,10 @@ import {
   requester,
 } from "./purchase";
 
+const posthogConfigured = Boolean(
+  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+);
+
 /** "21–25 tys. zł brutto · UoP" (copy rules: en dash, no spaces). */
 function salaryTag(job: Job) {
   if (job.salaryMin === undefined && job.salaryMax === undefined) return "Nie podano widełek";
@@ -50,6 +55,7 @@ function salaryTag(job: Job) {
 export function ApprovalPage() {
   const { token = "" } = useParams();
   const { state, run, error } = usePrototype();
+  const posthog = usePostHog();
   const flow = flowByToken(state, token);
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<DeclineReason | "">("");
@@ -96,6 +102,11 @@ export function ApprovalPage() {
       reason: reason || undefined,
       note,
     });
+    if (decidedHere.current && posthogConfigured)
+      posthog.capture("publication_approval_decided", {
+        decision,
+        decline_reason: decision === "declined" ? reason : undefined,
+      });
   }
   function decline(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

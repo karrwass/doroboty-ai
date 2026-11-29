@@ -3,6 +3,7 @@
  * Candidate screens use register "Komfort"; the employer list of candidates uses "Praca".
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { usePostHog } from "@posthog/react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { CheckCircle2, FileText, ShieldCheck } from "lucide-react";
 import { ConfettiBurst, type ConfettiOrigin } from "@/components/confetti-burst";
@@ -56,9 +57,14 @@ export function StagePill({ stage }: { stage: Stage }) {
   );
 }
 const roleNames = { candidate: "Kandydat", employer: "Pracodawca", operator: "Prowadzący" };
+const posthogConfigured = Boolean(
+  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+);
 
 export function PersonPicker() {
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
+  const activePerson = currentPerson(state);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next");
@@ -85,6 +91,16 @@ export function PersonPicker() {
             <p style={{ marginTop: 0, color: "var(--ink-2)" }}>{person.headline}</p>
             <Button
               onClick={() => {
+                if (posthogConfigured) {
+                  if (activePerson && activePerson.id !== person.id) posthog.reset();
+                  if (posthog.get_distinct_id() !== person.id) {
+                    posthog.identify(person.id, {
+                      name: person.name,
+                      role: person.role,
+                      company_id: person.companyId,
+                    });
+                  }
+                }
                 run({ type: "select_person", id: person.id });
                 navigate(
                   person.role === "candidate"
@@ -204,6 +220,7 @@ export function WorkspaceHome() {
 }
 export function ProfilePage({ preview = false }: { preview?: boolean }) {
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const [message, setMessage] = useState("");
   function save(e: FormEvent<HTMLFormElement>) {
@@ -219,8 +236,10 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
           location: String(data.get("location")),
         },
       })
-    )
+    ) {
+      if (posthogConfigured) posthog.capture("profile_saved");
       setMessage("Profil został zapisany.");
+    }
   }
   return (
     <Page>
@@ -315,6 +334,7 @@ export function SavedPage() {
 export function ApplyPage() {
   const { slug } = useParams();
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const navigate = useNavigate();
   const job = publishedJobs(state).find((x) => x.slug === slug);
@@ -365,6 +385,12 @@ export function ApplyPage() {
       return;
     }
     if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+      if (posthogConfigured) {
+        posthog.capture("application_submitted");
+        posthog.logger.info("candidate application submitted", {
+          workflow: "candidate_application",
+        });
+      }
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -470,8 +496,10 @@ export function ApplyPage() {
             disabled={submitted}
             variant="outline"
             onClick={() => {
-              if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+              if (run({ type: "draft", jobId: job.id, notes, generated, answer })) {
+                if (posthogConfigured) posthog.capture("application_draft_saved");
                 setMessage("Szkic został zapisany.");
+              }
             }}
           >
             Zapisz szkic

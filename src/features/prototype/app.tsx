@@ -1,5 +1,8 @@
+import { useEffect, useRef } from "react";
+import { usePostHog } from "@posthog/react";
 import { HashRouter, Routes, Route, Navigate } from "react-router";
-import { PrototypeProvider } from "./store";
+import { currentPerson } from "./model";
+import { PrototypeProvider, usePrototype } from "./store";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
 import MethodologyPage from "./methodology";
@@ -19,6 +22,39 @@ import { SettingsPage, PrivacyPage } from "./settings";
 import { DraftPublicationPage } from "./purchase";
 import { ApprovalPage } from "./approval";
 import { CasePage } from "./case";
+
+const posthogConfigured = Boolean(
+  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+);
+
+function PrototypeIdentity() {
+  const { state } = usePrototype();
+  const posthog = usePostHog();
+  const person = currentPerson(state);
+  const previousPersonId = useRef(person?.id ?? null);
+
+  useEffect(() => {
+    if (!posthogConfigured) return;
+
+    const previousId = previousPersonId.current;
+
+    if (person && posthog.get_distinct_id() !== person.id) {
+      if (previousId && previousId !== person.id) posthog.reset();
+      posthog.identify(person.id, {
+        name: person.name,
+        role: person.role,
+        company_id: person.companyId,
+      });
+    } else if (!person && previousId) {
+      posthog.reset();
+    }
+
+    previousPersonId.current = person?.id ?? null;
+  }, [person, posthog]);
+
+  return null;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -161,6 +197,7 @@ function AppRoutes() {
 export function App() {
   return (
     <PrototypeProvider>
+      <PrototypeIdentity />
       <HashRouter>
         <AppRoutes />
       </HashRouter>

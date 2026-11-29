@@ -4,6 +4,7 @@
  */
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import {
   Bookmark,
   BriefcaseBusiness,
@@ -49,6 +50,9 @@ const dateFormat = new Intl.DateTimeFormat("pl-PL", {
   month: "long",
   year: "numeric",
 });
+const posthogConfigured = Boolean(
+  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
+);
 
 function LocalMap({ jobs }: { jobs: JobWithCompany[] }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -355,6 +359,7 @@ export function JobPage() {
     return () => cancelAnimationFrame(frame);
   }, [location.hash, location.key, slug]);
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state);
   const actions = useRef<HTMLDivElement>(null);
   const job = publishedJobs(state).find((x) => x.slug === slug);
@@ -374,7 +379,10 @@ export function JobPage() {
       variant="outline"
       aria-label="Zapisz ofertę"
       aria-pressed={saved}
-      onClick={() => run({ type: "toggle_saved", jobId: job.id })}
+      onClick={() => {
+        if (run({ type: "toggle_saved", jobId: job.id }) && posthogConfigured)
+          posthog.capture("job_saved", { saved: !saved });
+      }}
     >
       <Bookmark className={saved ? "fill-current" : undefined} />
       {saved ? "Zapisana" : "Zapisz ofertę"}
