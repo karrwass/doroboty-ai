@@ -1,0 +1,14 @@
+# Netlify continuous deployment for the static teaching prototype.
+# Node.js 24 comes from .nvmrc; Netlify runs `npm ci` before the build command.
+# HashRouter serves every route from index.html, so no redirect rules are needed.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# The prototype must stay out of search results on every deploy context,
+# matching the noindex meta tag in index.html.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
