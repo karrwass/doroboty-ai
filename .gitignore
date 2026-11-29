@@ -14,4 +14,3 @@ docs/production-readiness.html
 
 # Netlify CLI link state (written by netlify link/init); never commit.
 .netlify/
-.env

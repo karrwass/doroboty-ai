@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import { usePostHog } from "@posthog/react";
+import { useEffect } from "react";
 import { HashRouter, Routes, Route, Navigate } from "react-router";
+import { setAnalyticsPersona } from "@/features/analytics/analytics";
 import { currentPerson } from "./model";
 import { PrototypeProvider, usePrototype } from "./store";
 import { Shell, NotFound } from "./shell";
@@ -23,35 +23,15 @@ import { DraftPublicationPage } from "./purchase";
 import { ApprovalPage } from "./approval";
 import { CasePage } from "./case";
 
-const posthogConfigured = Boolean(
-  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
-);
-
-function PrototypeIdentity() {
+/** Keeps the analytics persona (synthetic id and role) in step with the selected person. */
+function AnalyticsPersona() {
   const { state } = usePrototype();
-  const posthog = usePostHog();
   const person = currentPerson(state);
-  const previousPersonId = useRef(person?.id ?? null);
-
+  const id = person?.id;
+  const role = person?.role;
   useEffect(() => {
-    if (!posthogConfigured) return;
-
-    const previousId = previousPersonId.current;
-
-    if (person && posthog.get_distinct_id() !== person.id) {
-      if (previousId && previousId !== person.id) posthog.reset();
-      posthog.identify(person.id, {
-        name: person.name,
-        role: person.role,
-        company_id: person.companyId,
-      });
-    } else if (!person && previousId) {
-      posthog.reset();
-    }
-
-    previousPersonId.current = person?.id ?? null;
-  }, [person, posthog]);
-
+    setAnalyticsPersona(id && role ? { id, role } : null);
+  }, [id, role]);
   return null;
 }
 
@@ -197,7 +177,7 @@ function AppRoutes() {
 export function App() {
   return (
     <PrototypeProvider>
-      <PrototypeIdentity />
+      <AnalyticsPersona />
       <HashRouter>
         <AppRoutes />
       </HashRouter>

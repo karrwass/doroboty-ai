@@ -3,7 +3,6 @@
  * Anatomy: docs/design-system/doroboty-design/references/components.md.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { usePostHog } from "@posthog/react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,10 +33,7 @@ import {
 } from "./model";
 import { usePrototype } from "./store";
 import { NotFound } from "./shell";
-
-const posthogConfigured = Boolean(
-  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
-);
+import { track } from "@/features/analytics/analytics";
 
 const dayFormat = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
 const longDayFormat = new Intl.DateTimeFormat("pl-PL", {
@@ -291,7 +287,6 @@ function PayDialog({
   onPaid: () => void;
 }) {
   const { run } = usePrototype();
-  const posthog = usePostHog();
   const vat = Math.round(PUBLICATION_PRICE_NET * VAT_RATE * 100) / 100;
   return (
     <DsDialog
@@ -328,14 +323,7 @@ function PayDialog({
           className="ds-btn ds-btn-primary"
           onClick={() => {
             if (run({ type: "pay_and_publish", jobId: flow.jobId })) {
-              if (posthogConfigured) {
-                posthog.capture("job_publication_paid", {
-                  publication_price_net: PUBLICATION_PRICE_NET,
-                });
-                posthog.logger.info("job publication paid", {
-                  publication_price_net: PUBLICATION_PRICE_NET,
-                });
-              }
+              track("job_publication_paid", { publication_price_net: PUBLICATION_PRICE_NET });
               onOpenChange(false);
               onPaid();
             }
@@ -606,7 +594,6 @@ function ComposeRequest({
   onDone: () => void;
 }) {
   const { state, run } = usePrototype();
-  const posthog = usePostHog();
   const previous = previousResult(state, flow);
   const [approver, setApprover] = useState("");
   const [message, setMessage] = useState(
@@ -628,7 +615,7 @@ function ComposeRequest({
         onSubmit={(e) => {
           e.preventDefault();
           if (run({ type: "request_approval", jobId: flow.jobId, approver, message })) {
-            if (posthogConfigured) posthog.capture("publication_approval_requested");
+            track("publication_approval_requested");
             onDone();
           }
         }}

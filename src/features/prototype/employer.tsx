@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { usePostHog } from "@posthog/react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +27,7 @@ import {
 } from "./purchase";
 import { publicationStatusLabel } from "@/features/jobs/presentation";
 import { Amount, StatusPill, StepBar } from "@/design-system/components";
-
-const posthogConfigured = Boolean(
-  import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
-);
+import { track } from "@/features/analytics/analytics";
 
 const statusPills = {
   draft: { label: "Draft", tone: "neutral" },
@@ -249,7 +245,6 @@ export function EmployerJobs() {
 export function EmployerJobEditor() {
   const { id } = useParams();
   const { state, run } = usePrototype();
-  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const navigate = useNavigate();
   const existing = state.jobs.find((x) => x.id === id && x.companyId === person.companyId);
@@ -321,11 +316,11 @@ export function EmployerJobEditor() {
     }
     if (intent === "publish") {
       if (run({ type: "publish", job: parsed.data })) {
-        if (posthogConfigured) posthog.capture("job_updated");
+        track("job_updated");
         navigate("/app/oferty");
       }
     } else if (run({ type: "save_job_draft", job: parsed.data })) {
-      if (posthogConfigured) posthog.capture("job_draft_saved", { is_new_job: !existing });
+      track("job_draft_saved", { is_new_job: !existing });
       navigate(
         `/app/oferty/${parsed.data.id}/publikacja?${intent === "draft" ? "zapisano" : "platnosc"}=1`,
       );
@@ -527,7 +522,6 @@ export function EmployerJobEditor() {
 }
 export function CompanyEditor() {
   const { state, run } = usePrototype();
-  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const company = state.companies.find((x) => x.id === person.companyId)!;
   const [message, setMessage] = useState("");
@@ -541,7 +535,7 @@ export function CompanyEditor() {
         description: String(data.get("description")),
       })
     ) {
-      if (posthogConfigured) posthog.capture("company_profile_saved");
+      track("company_profile_saved");
       setMessage("Dane firmy zostały zapisane.");
     }
   }
