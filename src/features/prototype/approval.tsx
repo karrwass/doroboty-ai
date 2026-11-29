@@ -34,6 +34,7 @@ import {
   publicationSteps,
   requester,
 } from "./purchase";
+import { track } from "@/features/analytics/analytics";
 
 /** "21–25 tys. zł brutto · UoP" (copy rules: en dash, no spaces). */
 function salaryTag(job: Job) {
@@ -96,6 +97,11 @@ export function ApprovalPage() {
       reason: reason || undefined,
       note,
     });
+    if (decidedHere.current)
+      track("publication_approval_decided", {
+        decision,
+        decline_reason: decision === "declined" ? reason : undefined,
+      });
   }
   function decline(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

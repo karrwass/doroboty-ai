@@ -27,6 +27,7 @@ import {
 } from "./purchase";
 import { publicationStatusLabel } from "@/features/jobs/presentation";
 import { Amount, StatusPill, StepBar } from "@/design-system/components";
+import { track } from "@/features/analytics/analytics";
 
 const statusPills = {
   draft: { label: "Draft", tone: "neutral" },
@@ -314,11 +315,16 @@ export function EmployerJobEditor() {
       return;
     }
     if (intent === "publish") {
-      if (run({ type: "publish", job: parsed.data })) navigate("/app/oferty");
-    } else if (run({ type: "save_job_draft", job: parsed.data }))
+      if (run({ type: "publish", job: parsed.data })) {
+        track("job_updated");
+        navigate("/app/oferty");
+      }
+    } else if (run({ type: "save_job_draft", job: parsed.data })) {
+      track("job_draft_saved", { is_new_job: !existing });
       navigate(
         `/app/oferty/${parsed.data.id}/publikacja?${intent === "draft" ? "zapisano" : "platnosc"}=1`,
       );
+    }
   }
   const backTo =
     existing?.publicationStatus === "draft"
@@ -528,8 +534,10 @@ export function CompanyEditor() {
         name: String(data.get("name")),
         description: String(data.get("description")),
       })
-    )
+    ) {
+      track("company_profile_saved");
       setMessage("Dane firmy zostały zapisane.");
+    }
   }
   return (
     <>

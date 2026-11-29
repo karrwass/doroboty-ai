@@ -29,6 +29,7 @@ import { RecruitingApplication } from "./recruiting-application";
 import { CandidateApplication } from "./candidate-application";
 import { EmployerDashboard } from "./employer";
 import { candidateSteps } from "./marketplace";
+import { track } from "@/features/analytics/analytics";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -219,8 +220,10 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
           location: String(data.get("location")),
         },
       })
-    )
+    ) {
+      track("profile_saved");
       setMessage("Profil został zapisany.");
+    }
   }
   return (
     <Page>
@@ -365,6 +368,7 @@ export function ApplyPage() {
       return;
     }
     if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+      track("application_submitted");
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -470,8 +474,10 @@ export function ApplyPage() {
             disabled={submitted}
             variant="outline"
             onClick={() => {
-              if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+              if (run({ type: "draft", jobId: job.id, notes, generated, answer })) {
+                track("application_draft_saved");
                 setMessage("Szkic został zapisany.");
+              }
             }}
           >
             Zapisz szkic

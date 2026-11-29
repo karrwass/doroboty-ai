@@ -1,5 +1,8 @@
+import { useEffect } from "react";
 import { HashRouter, Routes, Route, Navigate } from "react-router";
-import { PrototypeProvider } from "./store";
+import { setAnalyticsPersona } from "@/features/analytics/analytics";
+import { currentPerson } from "./model";
+import { PrototypeProvider, usePrototype } from "./store";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
 import MethodologyPage from "./methodology";
@@ -19,6 +22,19 @@ import { SettingsPage, PrivacyPage } from "./settings";
 import { DraftPublicationPage } from "./purchase";
 import { ApprovalPage } from "./approval";
 import { CasePage } from "./case";
+
+/** Keeps the analytics persona (synthetic id and role) in step with the selected person. */
+function AnalyticsPersona() {
+  const { state } = usePrototype();
+  const person = currentPerson(state);
+  const id = person?.id;
+  const role = person?.role;
+  useEffect(() => {
+    setAnalyticsPersona(id && role ? { id, role } : null);
+  }, [id, role]);
+  return null;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -161,6 +177,7 @@ function AppRoutes() {
 export function App() {
   return (
     <PrototypeProvider>
+      <AnalyticsPersona />
       <HashRouter>
         <AppRoutes />
       </HashRouter>

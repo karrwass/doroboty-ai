@@ -38,6 +38,7 @@ import type { JobWithCompany } from "@/features/jobs/types";
 import { usePrototype } from "./store";
 import { currentPerson, publishedJobs } from "./model";
 import { NotFound, Page } from "./shell";
+import { track } from "@/features/analytics/analytics";
 
 export const candidateSteps = [
   { key: "offer", label: "Oferta" },
@@ -374,7 +375,9 @@ export function JobPage() {
       variant="outline"
       aria-label="Zapisz ofertę"
       aria-pressed={saved}
-      onClick={() => run({ type: "toggle_saved", jobId: job.id })}
+      onClick={() => {
+        if (run({ type: "toggle_saved", jobId: job.id })) track("job_saved", { saved: !saved });
+      }}
     >
       <Bookmark className={saved ? "fill-current" : undefined} />
       {saved ? "Zapisana" : "Zapisz ofertę"}

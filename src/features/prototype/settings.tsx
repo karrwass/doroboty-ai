@@ -135,8 +135,15 @@ export function PrivacyPage() {
         </p>
         <p>
           Profile, aplikacje i ustawienia pozostają w pamięci tej przeglądarki. Aplikacja nie wysyła
-          ich do bazy, dostawcy AI ani systemu analitycznego. Plik eksportu zawiera cały lokalny
-          scenariusz, w tym notatki.
+          ich do bazy ani dostawcy AI. Plik eksportu zawiera cały lokalny scenariusz, w tym notatki.
+        </p>
+        <p>
+          Udostępniona wersja może zbierać anonimowe statystyki użycia w PostHog (serwery w UE):
+          odsłony ekranów, kliknięte przyciski i linki oraz zdarzenia takie jak „aplikacja wysłana”,
+          z rolą wybranej przykładowej osoby. Nie zbiera treści wpisanych w pola, nie nagrywa sesji
+          i nie zapisuje plików cookie ani identyfikatora w przeglądarce, więc po odświeżeniu strony
+          jesteś nowym, anonimowym odwiedzającym. Jeśli przeglądarka wysyła sygnał „Do Not Track”,
+          statystyki są wyłączone.
         </p>
         <p style={{ marginBottom: 0 }}>
           Możesz usunąć zmiany przyciskiem „Resetuj scenariusz” w ustawieniach lub wyczyścić dane

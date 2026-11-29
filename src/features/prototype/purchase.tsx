@@ -33,6 +33,7 @@ import {
 } from "./model";
 import { usePrototype } from "./store";
 import { NotFound } from "./shell";
+import { track } from "@/features/analytics/analytics";
 
 const dayFormat = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
 const longDayFormat = new Intl.DateTimeFormat("pl-PL", {
@@ -322,6 +323,7 @@ function PayDialog({
           className="ds-btn ds-btn-primary"
           onClick={() => {
             if (run({ type: "pay_and_publish", jobId: flow.jobId })) {
+              track("job_publication_paid", { publication_price_net: PUBLICATION_PRICE_NET });
               onOpenChange(false);
               onPaid();
             }
@@ -612,7 +614,10 @@ function ComposeRequest({
         className="ds-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (run({ type: "request_approval", jobId: flow.jobId, approver, message })) onDone();
+          if (run({ type: "request_approval", jobId: flow.jobId, approver, message })) {
+            track("publication_approval_requested");
+            onDone();
+          }
         }}
       >
         <label className="ds-field">
